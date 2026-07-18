@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: medvision_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - medvision_data:/workspace
+    environment:
+      - DATABASE_URL=sqlite:////workspace/medvision.db
+    restart: always
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: medvision_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  medvision_data:

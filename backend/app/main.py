@@ -1,0 +1,93 @@
+from fastapi import FastAPI, UploadFile, File, Form, Depends, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
+from typing import List
+import os
+
+from .database import engine, Base, get_db
+from . import crud, schemas, models
+
+# Create database tables automatically
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(
+    title="MedVision AI - REST Inference API",
+    version="1.0.0",
+    description="Deep Learning Medical Image Diagnosis and Explainable AI Service"
+)
+
+# CORS setup
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Permits local React connection
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.get("/")
+def read_root():
+    return {"message": "MedVision AI Inference API Online", "framework": "FastAPI", "engine": "PyTorch"}
+
+@app.post("/api/predict")
+async def predict_scan(
+    file: UploadFile = File(...),
+    modality: str = Form(...),
+    model_type: str = Form(...)
+):
+    try:
+        # Read uploaded image bytes
+        image_bytes = await file.read()
+        
+        # Execute inference & generate Grad-CAM visualizations
+        prediction_result = models.run_pytorch_inference(
+            image_bytes=image_bytes,
+            modality=modality,
+            model_type=model_type
+        )
+        
+        # Append original filename to response
+        prediction_result["filename"] = file.filename
+        
+        return prediction_result
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Inference pipeline failed: {str(e)}"
+        )
+
+@app.get("/api/history", response_model=List[schemas.DiagnosisResponse])
+def get_diagnostic_history(db: Session = Depends(get_db)):
+    try:
+        records = crud.get_diagnoses(db)
+        return records
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to read database logs: {str(e)}"
+        )
+
+@app.post("/api/history", response_model=schemas.DiagnosisResponse)
+def save_diagnostic_record(
+    record: schemas.DiagnosisCreate,
+    db: Session = Depends(get_db)
+):
+    try:
+        new_record = crud.create_diagnosis(db, record)
+        return new_record
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to save record to database: {str(e)}"
+        )
+
+@app.delete("/api/history/{id}")
+def delete_diagnostic_record(id: int, db: Session = Depends(get_db)):
+    success = crud.delete_diagnosis(db, id)
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Diagnostic log record with ID {id} not found."
+        )
+    return {"message": f"Successfully deleted record ID {id}"}

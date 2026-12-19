@@ -1,6 +1,17 @@
-# MedVision AI - Multi-Disease Medical Image Diagnosis System
+# MedVision AI - X-ray Analysis Demo
 
-MedVision AI is a premium, full-stack medical scanner diagnostic workstation. It classifies chest radiographs, brain MRI scans, skin lesions, and retinal scans, and renders Explainable AI (XAI) heatmaps using PyTorch-based Grad-CAM (Gradient-weighted Class Activation Mapping).
+MedVision AI is a full-stack app for analysing X-rays and showing Grad-CAM (Gradient-weighted Class Activation Mapping) heatmaps.
+
+> **Untrained demo, not for medical use.** No trained model is included. Every prediction and heatmap comes from a network with random weights and has no medical meaning.
+
+| X-ray type | Planned findings |
+|---|---|
+| Chest | Pneumonia, Tuberculosis, Normal |
+| Limb bone | Fracture, Normal |
+| Knee | Osteoarthritis, Normal |
+| Spine | Vertebral Fracture, Scoliosis, Normal |
+| Dental | Dental Caries, Periapical Lesion, Impacted Tooth, Normal |
+| Abdominal | Bowel Obstruction, Kidney Stones, Normal |
 
 ---
 
@@ -38,13 +49,14 @@ Medivision-AI/
     └── src/
         ├── main.jsx
         ├── index.css         # Glassmorphic stylesheet
+        ├── xrayTypes.js     # Supported X-ray types
         ├── App.jsx           # Sidebar routing & navigation state
         └── components/
             ├── Dashboard.jsx # Metric widgets & shortcuts
             ├── Diagnose.jsx  # File uploading & interactive Grad-CAM blending
             ├── History.jsx   # Archive search & inspector modal
             ├── Analytics.jsx # SVG charts & architecture table
-            └── Settings.jsx  # Network & database configurations
+            └── Settings.jsx  # Backend connection
 ```
 
 ---
@@ -95,12 +107,11 @@ Medivision-AI/
 
 ## Diagnostic Workflow & Features
 
-1. **Dashboard Console**: View metrics such as scan totals, healthy ratios, and diagnostic throughput. Select a scanner module to launch the diagnostic cockpit.
-2. **Scanner Module**:
-   - Select modality (Chest X-ray, Brain MRI, Skin Lesion, Retinal scan).
-   - Drag and drop a PNG/JPG medical scan.
-   - Run predictions. PyTorch executes forward/backward passes to determine top classes and generate the Grad-CAM matrix.
-   - **Grad-CAM Blending**: Adjust the console range slider to blend the Jet-heatmap transparently directly over the original diagnostic image.
-   - **Commit Notes**: Write diagnostic notes and click `Commit to Diagnostics Ledger` to save the scan, classes, and base64 imagery to SQLite/PostgreSQL.
-3. **Ledger History**: Search historical archives by patient notes, classification, or file name, filter by modality, delete records, and open the Rad-Viewer console to re-examine historical scans with the blend slider.
-4. **Analytics**: Inspect real-time pathology distribution ratios, model performance specifications, and input matrix requirements.
+1. **Dashboard**: View counts of saved records and choose an X-ray type.
+2. **X-ray Console**:
+   - Select the X-ray type and upload a PNG/JPG image.
+   - Run the analysis. If it fails, the app shows an error and no result.
+   - **Grad-CAM Blending**: Adjust the slider to blend the heatmap over the original image.
+   - **Notes**: Write notes and click `Commit to Diagnostics Ledger` to save the record. If saving fails, the app says so.
+3. **Ledger History**: Search historical archives by patient notes, classification, or file name, filter by X-ray type, delete records, and open the Rad-Viewer console to re-examine historical scans with the blend slider.
+4. **Analytics**: View saved record counts and the training status of each X-ray type.

@@ -4,29 +4,25 @@ import {
   Sparkles, 
   Sliders, 
   FileText, 
-  CheckCircle2, 
   AlertCircle, 
-  HelpCircle,
-  Eye,
-  Heart,
-  Brain,
-  Activity,
   ArrowRight
 } from 'lucide-react';
 
-function Diagnose({ backendUrl, selectedModel, onRecordAdded, onNavigate }) {
-  const [modality, setModality] = useState('chest_xray');
+import { XRAY_TYPES } from '../xrayTypes';
+
+function Diagnose({ backendUrl, xrayType, setXrayType, onRecordAdded, onBackendCheck }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [diagnosing, setDiagnosing] = useState(false);
   const [result, setResult] = useState(null);
+  const [diagnosisError, setDiagnosisError] = useState(null);
   const [opacity, setOpacity] = useState(0.65);
   const [clinicianNotes, setClinicianNotes] = useState('');
   const [saveStatus, setSaveStatus] = useState('idle'); // idle, saving, saved, error
   const fileInputRef = useRef(null);
 
   const handleModalityChange = (type) => {
-    setModality(type);
+    setXrayType(type);
     resetState();
   };
 
@@ -34,6 +30,7 @@ function Diagnose({ backendUrl, selectedModel, onRecordAdded, onNavigate }) {
     setSelectedFile(null);
     setPreviewUrl(null);
     setResult(null);
+    setDiagnosisError(null);
     setClinicianNotes('');
     setSaveStatus('idle');
   };
@@ -44,6 +41,7 @@ function Diagnose({ backendUrl, selectedModel, onRecordAdded, onNavigate }) {
       setSelectedFile(file);
       setPreviewUrl(URL.createObjectURL(file));
       setResult(null);
+      setDiagnosisError(null);
       setSaveStatus('idle');
     }
   };
@@ -57,12 +55,12 @@ function Diagnose({ backendUrl, selectedModel, onRecordAdded, onNavigate }) {
 
     setDiagnosing(true);
     setResult(null);
+    setDiagnosisError(null);
     setSaveStatus('idle');
 
     const formData = new FormData();
     formData.append('file', selectedFile);
-    formData.append('modality', modality);
-    formData.append('model_type', selectedModel);
+    formData.append('modality', xrayType);
 
     try {
       const response = await fetch(`${backendUrl}/api/predict`, {
@@ -77,13 +75,11 @@ function Diagnose({ backendUrl, selectedModel, onRecordAdded, onNavigate }) {
         throw new Error("Diagnosis request failed");
       }
     } catch (err) {
-      console.warn("FastAPI prediction failed. Activating local demo predictor.");
-      // Generate simulated predictions and heatmap base64 for demo purposes
-      setTimeout(() => {
-        setResult(getSimulatedResult(modality, selectedModel));
-      }, 2000);
+      console.error("Analysis failed:", err);
+      setDiagnosisError("Analysis failed, so there is no result. Check that the backend is running and the file is a valid image, then try again.");
     } finally {
       setDiagnosing(false);
+      onBackendCheck(); // keep the offline notice in step with what just happened
     }
   };
 
@@ -117,163 +113,31 @@ function Diagnose({ backendUrl, selectedModel, onRecordAdded, onNavigate }) {
         throw new Error("Failed to save diagnosis");
       }
     } catch (err) {
-      console.warn("Could not save to remote backend, caching to local state.");
-      setTimeout(() => {
-        const localRecord = {
-          id: Math.floor(Math.random() * 1000000),
-          created_at: new Date().toISOString(),
-          ...recordData
-        };
-        onRecordAdded(localRecord);
-        setSaveStatus('saved');
-      }, 1000);
+      console.error("Save failed:", err);
+      setSaveStatus('error');
     }
-  };
-
-  // UI labels helper
-  const getModalityLabel = (mod) => {
-    switch (mod) {
-      case 'chest_xray': return 'Chest X-ray';
-      case 'brain_mri': return 'Brain MRI';
-      case 'skin_lesion': return 'Skin Lesion';
-      case 'retinal_image': return 'Retinal Scan';
-      default: return mod;
-    }
-  };
-
-  // Simulating output if backend isn't running yet (adds high interactive value)
-  const getSimulatedResult = (mod, model) => {
-    let prediction = 'Normal';
-    let confidence = 0.95;
-    let classes = [];
-
-    if (mod === 'chest_xray') {
-      const outcomes = [
-        { name: 'Pneumonia', conf: 0.912, details: 'Infiltrations present in right middle lobe.' },
-        { name: 'Tuberculosis', conf: 0.865, details: 'Apical cavitary lesion detected.' },
-        { name: 'Normal', conf: 0.978, details: 'Clear lungs, no active infiltrates or pleural effusions.' }
-      ];
-      const selected = outcomes[Math.floor(Math.random() * outcomes.length)];
-      prediction = selected.name;
-      confidence = selected.conf;
-      classes = outcomes.map(o => ({ class_name: o.name, score: o.name === prediction ? o.conf : (1 - o.conf) * Math.random() }));
-    } else if (mod === 'brain_mri') {
-      const outcomes = [
-        { name: 'Glioma', conf: 0.892 },
-        { name: 'Meningioma', conf: 0.914 },
-        { name: 'Pituitary Tumor', conf: 0.887 },
-        { name: 'No Tumor', conf: 0.963 }
-      ];
-      const selected = outcomes[Math.floor(Math.random() * outcomes.length)];
-      prediction = selected.name;
-      confidence = selected.conf;
-      classes = outcomes.map(o => ({ class_name: o.name, score: o.name === prediction ? o.conf : (1 - o.conf) * Math.random() }));
-    } else if (mod === 'skin_lesion') {
-      const outcomes = [
-        { name: 'Melanoma (Malignant)', conf: 0.841 },
-        { name: 'Basal Cell Carcinoma', conf: 0.895 },
-        { name: 'Melanocytic Nevus (Benign)', conf: 0.972 }
-      ];
-      const selected = outcomes[Math.floor(Math.random() * outcomes.length)];
-      prediction = selected.name;
-      confidence = selected.conf;
-      classes = outcomes.map(o => ({ class_name: o.name, score: o.name === prediction ? o.conf : (1 - o.conf) * Math.random() }));
-    } else {
-      const outcomes = [
-        { name: 'Diabetic Retinopathy (Severe)', conf: 0.908 },
-        { name: 'Diabetic Retinopathy (Mild)', conf: 0.825 },
-        { name: 'Normal Retina', conf: 0.984 }
-      ];
-      const selected = outcomes[Math.floor(Math.random() * outcomes.length)];
-      prediction = selected.name;
-      confidence = selected.conf;
-      classes = outcomes.map(o => ({ class_name: o.name, score: o.name === prediction ? o.conf : (1 - o.conf) * Math.random() }));
-    }
-
-    // Sort classes by score
-    classes.sort((a,b) => b.score - a.score);
-
-    // Let's create a simulated base64 heatmap (a colorful fallback or plain blue overlay)
-    // To make it look extremely realistic, we'll draw a glowing colored radial gradient on a canvas in memory and export it!
-    const canvas = document.createElement('canvas');
-    canvas.width = 400;
-    canvas.height = 400;
-    const ctx = canvas.getContext('2d');
-    
-    // Create base overlay
-    ctx.fillStyle = 'rgba(0, 0, 255, 0.15)'; // base blue
-    ctx.fillRect(0, 0, 400, 400);
-
-    // Focus regions depending on modality
-    const x = 150 + Math.random() * 100;
-    const y = 150 + Math.random() * 100;
-    
-    // High heat (red)
-    let radGrd = ctx.createRadialGradient(x, y, 10, x, y, 100);
-    radGrd.addColorStop(0, 'rgba(255, 0, 0, 0.8)');
-    radGrd.addColorStop(0.3, 'rgba(255, 127, 0, 0.6)');
-    radGrd.addColorStop(0.6, 'rgba(255, 255, 0, 0.4)');
-    radGrd.addColorStop(0.8, 'rgba(0, 255, 0, 0.2)');
-    radGrd.addColorStop(1, 'rgba(0, 0, 255, 0.0)');
-    
-    ctx.fillStyle = radGrd;
-    ctx.beginPath();
-    ctx.arc(x, y, 120, 0, Math.PI * 2);
-    ctx.fill();
-
-    return {
-      modality: mod,
-      filename: selectedFile ? selectedFile.name : 'scan.jpg',
-      prediction_class: prediction,
-      confidence: confidence,
-      model_type: model,
-      class_probabilities: classes,
-      original_image_base64: previewUrl,
-      heatmap_image_base64: canvas.toDataURL('image/png'),
-      model_explanation: `Grad-CAM visualization highlights the regions of critical visual attention in the final convolutional layers. The maximum activation hotspot is centered around pixel coordinates (${Math.round(x)}, ${Math.round(y)}).`
-    };
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       {/* Selection Tabs */}
       <div>
-        <h2 style={{ fontSize: '1.75rem', fontWeight: '800', marginBottom: '0.25rem', color: '#FFF' }}>Diagnostic Console</h2>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>Select scan modality to configure deep network parameters</p>
+        <h2 style={{ fontSize: '1.75rem', fontWeight: '800', marginBottom: '0.25rem', color: '#FFF' }}>X-ray Console</h2>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>Select the type of X-ray, then upload an image</p>
         
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
-          <button 
-            className={`modality-card ${modality === 'chest_xray' ? 'active' : ''}`}
-            onClick={() => handleModalityChange('chest_xray')}
-            style={{ border: 'none', width: '100%' }}
-          >
-            <Heart size={24} />
-            <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>Chest X-ray</span>
-          </button>
-          <button 
-            className={`modality-card ${modality === 'brain_mri' ? 'active' : ''}`}
-            onClick={() => handleModalityChange('brain_mri')}
-            style={{ border: 'none', width: '100%' }}
-          >
-            <Brain size={24} />
-            <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>Brain MRI</span>
-          </button>
-          <button 
-            className={`modality-card ${modality === 'skin_lesion' ? 'active' : ''}`}
-            onClick={() => handleModalityChange('skin_lesion')}
-            style={{ border: 'none', width: '100%' }}
-          >
-            <Activity size={24} />
-            <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>Skin Lesion</span>
-          </button>
-          <button 
-            className={`modality-card ${modality === 'retinal_image' ? 'active' : ''}`}
-            onClick={() => handleModalityChange('retinal_image')}
-            style={{ border: 'none', width: '100%' }}
-          >
-            <Eye size={24} />
-            <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>Retinal Scan</span>
-          </button>
+          {XRAY_TYPES.map(({ id, label, icon: Icon }) => (
+            <button 
+              key={id}
+              className={`modality-card ${xrayType === id ? 'active' : ''}`}
+              onClick={() => handleModalityChange(id)}
+              disabled={diagnosing}
+              style={{ width: '100%', color: 'var(--text-primary)' }}
+            >
+              <Icon size={24} />
+              <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>{label}</span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -305,8 +169,8 @@ function Diagnose({ backendUrl, selectedModel, onRecordAdded, onNavigate }) {
                 <Upload size={28} />
               </div>
               <div>
-                <h3 style={{ fontSize: '1.15rem', color: '#FFF', marginBottom: '0.25rem' }}>Upload diagnostic scan</h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Drag & drop or click to browse (PNG, JPG, DICOM)</p>
+                <h3 style={{ fontSize: '1.15rem', color: '#FFF', marginBottom: '0.25rem' }}>Upload X-ray image</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Click to browse (PNG or JPG)</p>
               </div>
               <input 
                 type="file" 
@@ -376,6 +240,13 @@ function Diagnose({ backendUrl, selectedModel, onRecordAdded, onNavigate }) {
                 </div>
               </div>
 
+              {diagnosisError && (
+                <div className="notice notice-error" role="alert" style={{ marginBottom: 0 }}>
+                  <AlertCircle size={18} />
+                  <span>{diagnosisError}</span>
+                </div>
+              )}
+
               {/* Interactive Blending Controls */}
               {result && (
                 <div className="glass-panel" style={{ padding: '1rem', background: 'rgba(255,255,255,0.01)', border: '1px solid var(--glass-border)' }}>
@@ -419,7 +290,7 @@ function Diagnose({ backendUrl, selectedModel, onRecordAdded, onNavigate }) {
               }` 
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Diagnostic Output</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Demo Output (Untrained)</span>
                 <span className={`badge ${
                   result.prediction_class.toLowerCase().includes('normal') || result.prediction_class.toLowerCase().includes('benign') 
                     ? 'badge-healthy' 
@@ -507,6 +378,13 @@ function Diagnose({ backendUrl, selectedModel, onRecordAdded, onNavigate }) {
                 onBlur={(e) => e.currentTarget.style.borderColor = 'var(--glass-border)'}
               />
 
+              {saveStatus === 'error' && (
+                <div className="notice notice-error" role="alert" style={{ marginBottom: 0 }}>
+                  <AlertCircle size={18} />
+                  <span>Save failed. This record was not stored. Check the backend and try again.</span>
+                </div>
+              )}
+
               <button 
                 className="btn-glow" 
                 onClick={saveToLogs} 
@@ -520,6 +398,7 @@ function Diagnose({ backendUrl, selectedModel, onRecordAdded, onNavigate }) {
               >
                 {saveStatus === 'saving' && 'Saving Record...'}
                 {saveStatus === 'saved' && 'Saved to History Ledger'}
+                {saveStatus === 'error' && 'Retry Save'}
                 {saveStatus === 'idle' && 'Commit to Diagnostics Ledger'}
               </button>
             </div>

@@ -8,7 +8,8 @@ import {
   ShieldCheck,
   Server,
   Database,
-  Cpu
+  Cpu,
+  AlertTriangle
 } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import Diagnose from './components/Diagnose';
@@ -21,7 +22,7 @@ function App() {
   const [history, setHistory] = useState([]);
   const [backendUrl, setBackendUrl] = useState('http://localhost:8000');
   const [backendStatus, setBackendStatus] = useState('checking');
-  const [selectedModel, setSelectedModel] = useState('EfficientNet-B0');
+  const [xrayType, setXrayType] = useState('chest_xray');
 
   // Fetch history from API
   const fetchHistory = async () => {
@@ -35,69 +36,22 @@ function App() {
         setBackendStatus('offline');
       }
     } catch (err) {
-      console.warn("Could not connect to FastAPI backend, using offline demo mode.");
+      console.warn("Could not connect to FastAPI backend.", err);
       setBackendStatus('offline');
-      // Load sample local data if empty
-      if (history.length === 0) {
-        setHistory(getSampleHistory());
-      }
     }
   };
 
   useEffect(() => {
     fetchHistory();
-    // Poll backend status periodically
-    const interval = setInterval(fetchHistory, 10000);
+    // Poll backend status, more often while it is unavailable so recovery shows quickly
+    const interval = setInterval(fetchHistory, backendStatus === 'online' ? 10000 : 3000);
     return () => clearInterval(interval);
-  }, [backendUrl]);
+  }, [backendUrl, backendStatus]);
 
-  // Fallback sample data to populate UI instantly
-  const getSampleHistory = () => [
-    {
-      id: 101,
-      modality: 'chest_xray',
-      filename: 'IM-0021-xray.png',
-      prediction_class: 'Pneumonia',
-      confidence: 0.942,
-      model_type: 'EfficientNet-B0',
-      clinician_notes: 'Bilateral opacity observed in the lower lobes. Recommended follow-up PCR test.',
-      created_at: '2026-07-14T09:12:00Z',
-      has_heatmap: true
-    },
-    {
-      id: 102,
-      modality: 'brain_mri',
-      filename: 'mri-tumor-pituitary.jpg',
-      prediction_class: 'Pituitary Tumor',
-      confidence: 0.887,
-      model_type: 'U-Net + ViT',
-      clinician_notes: 'Sellar mass showing high-contrast enhancement. Suggesting Neurosurgery consultation.',
-      created_at: '2026-07-13T14:32:00Z',
-      has_heatmap: true
-    },
-    {
-      id: 103,
-      modality: 'skin_lesion',
-      filename: 'lesion-nevus-04.jpg',
-      prediction_class: 'Melanocytic Nevus (Benign)',
-      confidence: 0.975,
-      model_type: 'CNN (ResNet-18)',
-      clinician_notes: 'Regular margins, symmetric shape. Low risk. Yearly screening advised.',
-      created_at: '2026-07-12T11:05:00Z',
-      has_heatmap: true
-    },
-    {
-      id: 104,
-      modality: 'retinal_image',
-      filename: 'retina-dr-severe.png',
-      prediction_class: 'Severe Diabetic Retinopathy',
-      confidence: 0.913,
-      model_type: 'Vision Transformer (ViT)',
-      clinician_notes: 'Neovascularization and multiple exudates detected. Urgent ophthalmology referral required.',
-      created_at: '2026-07-11T16:45:00Z',
-      has_heatmap: true
-    }
-  ];
+  const navigate = (tab, type) => {
+    if (type) setXrayType(type);
+    setActiveTab(tab);
+  };
 
   const handleRecordDeleted = (id) => {
     setHistory(prev => prev.filter(item => item.id !== id));
@@ -123,7 +77,7 @@ function App() {
               MEDVISION AI
             </h1>
             <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase' }}>
-              XAI Diagnosis Console
+              X-ray Analysis Demo
             </span>
           </div>
         </div>
@@ -178,8 +132,8 @@ function App() {
             </span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}><Cpu size={12}/> Engine:</span>
-            <span style={{ color: 'var(--accent-purple)', fontWeight: '600' }}>PyTorch 2.2</span>
+            <span style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}><Cpu size={12}/> Model:</span>
+            <span style={{ color: 'var(--accent-purple)', fontWeight: '600' }}>Untrained</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}><Database size={12}/> DB Fallback:</span>
@@ -190,19 +144,29 @@ function App() {
 
       {/* Main Panel */}
       <main className="main-content">
+        <div className="notice notice-warning" role="note">
+          <AlertTriangle size={18} />
+          <span><strong>Untrained demo, not for medical use.</strong> Predictions and heatmaps come from a random network and have no medical meaning.</span>
+        </div>
+        {backendStatus === 'offline' && (
+          <div className="notice notice-error" role="alert">
+            <Server size={18} />
+            <span><strong>Backend offline.</strong> Analysis is unavailable, and saved history may be missing or out of date.</span>
+          </div>
+        )}
         {activeTab === 'dashboard' && (
           <Dashboard 
             history={history} 
-            onNavigate={setActiveTab} 
-            backendStatus={backendStatus}
+            onNavigate={navigate} 
           />
         )}
         {activeTab === 'diagnose' && (
           <Diagnose 
             backendUrl={backendUrl} 
-            selectedModel={selectedModel}
+            xrayType={xrayType}
+            setXrayType={setXrayType}
             onRecordAdded={handleRecordAdded}
-            onNavigate={setActiveTab}
+            onBackendCheck={fetchHistory}
           />
         )}
         {activeTab === 'history' && (
@@ -219,8 +183,6 @@ function App() {
           <SettingsView 
             backendUrl={backendUrl} 
             setBackendUrl={setBackendUrl}
-            selectedModel={selectedModel}
-            setSelectedModel={setSelectedModel}
           />
         )}
       </main>

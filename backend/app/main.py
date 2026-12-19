@@ -13,7 +13,7 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(
     title="MedVision AI - REST Inference API",
     version="1.0.0",
-    description="Deep Learning Medical Image Diagnosis and Explainable AI Service"
+    description="X-ray analysis demo with Grad-CAM. The model is untrained: not for medical use."
 )
 
 # CORS setup
@@ -32,9 +32,14 @@ def read_root():
 @app.post("/api/predict")
 async def predict_scan(
     file: UploadFile = File(...),
-    modality: str = Form(...),
-    model_type: str = Form(...)
+    modality: str = Form(...)
 ):
+    if modality not in models.XRAY_CLASSES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported X-ray type '{modality}'. Choose one of: {', '.join(models.XRAY_CLASSES)}"
+        )
+
     try:
         # Read uploaded image bytes
         image_bytes = await file.read()
@@ -42,8 +47,7 @@ async def predict_scan(
         # Execute inference & generate Grad-CAM visualizations
         prediction_result = models.run_pytorch_inference(
             image_bytes=image_bytes,
-            modality=modality,
-            model_type=model_type
+            modality=modality
         )
         
         # Append original filename to response

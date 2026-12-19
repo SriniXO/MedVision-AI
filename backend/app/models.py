@@ -7,7 +7,21 @@ from PIL import Image
 import io
 import base64
 
-# Define our robust, lightweight CNN architecture
+# X-ray types and the findings each one would be classified into.
+# Keep in step with frontend/src/xrayTypes.js
+XRAY_CLASSES = {
+    'chest_xray': ['Pneumonia', 'Tuberculosis', 'Normal'],
+    'bone_xray': ['Fracture', 'Normal'],
+    'knee_xray': ['Osteoarthritis', 'Normal'],
+    'spine_xray': ['Vertebral Fracture', 'Scoliosis', 'Normal'],
+    'dental_xray': ['Dental Caries', 'Periapical Lesion', 'Impacted Tooth', 'Normal'],
+    'abdominal_xray': ['Bowel Obstruction', 'Kidney Stones', 'Normal'],
+}
+
+# Reported with every result so saved records show what produced them
+MODEL_NAME = "Untrained demo CNN"
+
+# Small CNN used to exercise the pipeline until trained models exist
 class MedicalCNN(nn.Module):
     def __init__(self, num_classes=3):
         super().__init__()
@@ -91,24 +105,15 @@ class GradCAMHook:
         return heatmap.cpu().numpy(), output.detach()
 
 # Helper to process image input and generate prediction/overlay
-def run_pytorch_inference(image_bytes: bytes, modality: str, model_type: str):
-    # Initialize classes based on modality
-    classes_dict = {
-        'chest_xray': ['Pneumonia', 'Tuberculosis', 'Normal'],
-        'brain_mri': ['Glioma', 'Meningioma', 'Pituitary Tumor', 'No Tumor'],
-        'skin_lesion': ['Melanoma', 'Basal Cell Carcinoma', 'Nevus'],
-        'retinal_image': ['Severe Diabetic Retinopathy', 'Mild Diabetic Retinopathy', 'Normal Retina']
-    }
-    
-    classes = classes_dict.get(modality, ['Unknown'])
+def run_pytorch_inference(image_bytes: bytes, modality: str):
+    classes = XRAY_CLASSES[modality]
     num_classes = len(classes)
     
     # Instantiate the model with correct class sizing
     model = MedicalCNN(num_classes=num_classes)
     
-    # We initialize the model with slightly biased weights so it generates consistent, realistic outputs
-    # for each input instead of absolute random gibberish. Since we don't download heavy checkpoints,
-    # we simulate the presence of a trained model by seeding the weights deterministically.
+    # There is no trained checkpoint yet: the weights are random, so predictions have no
+    # medical meaning. Seeding from the image only makes repeat runs give the same output.
     torch.manual_seed(sum(image_bytes) % 1000)
     for m in model.modules():
         if isinstance(m, (nn.Conv2d, nn.Linear)):
@@ -174,16 +179,15 @@ def run_pytorch_inference(image_bytes: bytes, modality: str, model_type: str):
     hm_base64 = "data:image/jpeg;base64," + base64.b64encode(buffered_hm.getvalue()).decode('utf-8')
     
     explanation = (
-        f"Explainable AI (Grad-CAM) mapped features on target layer '{target_layer.__class__.__name__}'. "
-        f"The visual attention hotspots display highlights overlapping areas corresponding to clinical markers. "
-        f"Model analyzed using {model_type} architecture topology."
+        "This model has not been trained, so the prediction and heatmap have no medical meaning. "
+        "The heatmap shows which areas influenced a randomly initialised network."
     )
     
     return {
         "modality": modality,
         "prediction_class": top_prediction["class_name"],
         "confidence": top_prediction["score"],
-        "model_type": model_type,
+        "model_type": MODEL_NAME,
         "class_probabilities": class_probabilities,
         "original_image_base64": orig_base64,
         "heatmap_image_base64": hm_base64,

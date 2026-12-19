@@ -2,10 +2,11 @@ import React from 'react';
 import { 
   BarChart3, 
   Activity, 
-  TrendingUp, 
   ShieldCheck, 
   Info 
 } from 'lucide-react';
+
+import { XRAY_TYPES, getXrayLabel } from '../xrayTypes';
 
 function Analytics({ history }) {
   // Aggregate data
@@ -14,7 +15,7 @@ function Analytics({ history }) {
   const modalityCounts = history.reduce((acc, curr) => {
     acc[curr.modality] = (acc[curr.modality] || 0) + 1;
     return acc;
-  }, { chest_xray: 0, brain_mri: 0, skin_lesion: 0, retinal_image: 0 });
+  }, Object.fromEntries(XRAY_TYPES.map(({ id }) => [id, 0])));
 
   const healthyCount = history.filter(item => 
     item.prediction_class.toLowerCase().includes('normal') || 
@@ -22,16 +23,6 @@ function Analytics({ history }) {
   ).length;
 
   const pathologicalCount = total - healthyCount;
-
-  const getModalityLabel = (mod) => {
-    switch (mod) {
-      case 'chest_xray': return 'Chest X-ray';
-      case 'brain_mri': return 'Brain MRI';
-      case 'skin_lesion': return 'Skin Lesion';
-      case 'retinal_image': return 'Retinal Scan';
-      default: return mod;
-    }
-  };
 
   // Find max count for scaling vertical bar charts
   const countsArray = Object.values(modalityCounts);
@@ -42,8 +33,8 @@ function Analytics({ history }) {
       
       {/* Header */}
       <div>
-        <h2 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#FFF', marginBottom: '0.25rem' }}>System Performance & Analytics</h2>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Real-time statistics of diagnostics, pipeline throughput, and model distributions</p>
+        <h2 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#FFF', marginBottom: '0.25rem' }}>Saved Record Analytics</h2>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Counts of saved demo outputs. These are not measures of model accuracy.</p>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '2rem' }}>
@@ -51,7 +42,7 @@ function Analytics({ history }) {
         {/* Modality Volume Distribution (Vertical Bar Chart) */}
         <div className="glass-panel" style={{ padding: '1.75rem' }}>
           <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '1.5rem', color: '#FFF', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <BarChart3 size={18} color="var(--primary)"/> Scan Volume by Modality
+            <BarChart3 size={18} color="var(--primary)"/> Saved Records by X-ray Type
           </h3>
           
           <div style={{ height: '220px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', paddingBottom: '20px', borderBottom: '1px solid var(--glass-border)' }}>
@@ -71,7 +62,7 @@ function Analytics({ history }) {
                     boxShadow: '0 0 10px rgba(13, 242, 255, 0.2)'
                   }} />
                   <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textAlign: 'center', whiteSpace: 'nowrap', textOverflow: 'ellipsis', width: '100%', overflow: 'hidden' }}>
-                    {getModalityLabel(modKey)}
+                    {getXrayLabel(modKey)}
                   </span>
                 </div>
               );
@@ -82,7 +73,7 @@ function Analytics({ history }) {
         {/* Pathology Split (SVG Donut Chart) */}
         <div className="glass-panel" style={{ padding: '1.75rem' }}>
           <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '1.5rem', color: '#FFF', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Activity size={18} color="var(--accent-purple)"/> Pathological vs. Normal split
+            <Activity size={18} color="var(--accent-purple)"/> Abnormal vs. Normal Outputs
           </h3>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '2rem', height: '200px' }}>
@@ -126,14 +117,14 @@ function Analytics({ history }) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem' }}>
                     <div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--accent-green)' }} />
                     <div>
-                      <span style={{ color: '#FFF', fontWeight: '600' }}>Healthy ({((healthyCount/total)*100).toFixed(0)}%)</span>
+                      <span style={{ color: '#FFF', fontWeight: '600' }}>Normal ({((healthyCount/total)*100).toFixed(0)}%)</span>
                       <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{healthyCount} Scans</p>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem' }}>
                     <div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--accent-red)' }} />
                     <div>
-                      <span style={{ color: '#FFF', fontWeight: '600' }}>Pathological ({((pathologicalCount/total)*100).toFixed(0)}%)</span>
+                      <span style={{ color: '#FFF', fontWeight: '600' }}>Abnormal ({((pathologicalCount/total)*100).toFixed(0)}%)</span>
                       <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{pathologicalCount} Scans</p>
                     </div>
                   </div>
@@ -148,54 +139,28 @@ function Analytics({ history }) {
       {/* Model Diagnostic Capabilities Table */}
       <div className="glass-panel" style={{ padding: '1.75rem' }}>
         <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '1rem', color: '#FFF', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ShieldCheck size={18} color="var(--primary)"/> Diagnostic Model Spec Ledger
+          <ShieldCheck size={18} color="var(--primary)"/> Model Status by X-ray Type
         </h3>
         
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--glass-border)', color: 'var(--text-muted)' }}>
-                <th style={{ padding: '1rem' }}>Target Disease Area</th>
-                <th style={{ padding: '1rem' }}>Algorithm / Architecture</th>
-                <th style={{ padding: '1rem' }}>Input Dimensions</th>
-                <th style={{ padding: '1rem' }}>Explainability Overlay</th>
-                <th style={{ padding: '1rem' }}>Target Layer Hook</th>
-                <th style={{ padding: '1rem' }}>Latency (CPU)</th>
+                <th style={{ padding: '1rem' }}>X-ray Type</th>
+                <th style={{ padding: '1rem' }}>Planned Findings</th>
+                <th style={{ padding: '1rem' }}>Status</th>
+                <th style={{ padding: '1rem' }}>Measured Accuracy</th>
               </tr>
             </thead>
             <tbody>
-              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.02)' }}>
-                <td style={{ padding: '1rem', fontWeight: '600', color: '#FFF' }}>Chest X-ray Pneumonia</td>
-                <td style={{ padding: '1rem', color: 'var(--primary)' }}>EfficientNet-B0</td>
-                <td style={{ padding: '1rem' }}>224 x 224 x 3</td>
-                <td style={{ padding: '1rem' }}><span className="badge badge-healthy">Grad-CAM</span></td>
-                <td style={{ padding: '1rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>features.8.2.block.a</td>
-                <td style={{ padding: '1rem' }}>~120ms</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.02)' }}>
-                <td style={{ padding: '1rem', fontWeight: '600', color: '#FFF' }}>Brain MRI Glioma Segment</td>
-                <td style={{ padding: '1rem', color: 'var(--accent-purple)' }}>U-Net + ViT Backbone</td>
-                <td style={{ padding: '1rem' }}>256 x 256 x 1</td>
-                <td style={{ padding: '1rem' }}><span className="badge badge-healthy">Attention-CAM</span></td>
-                <td style={{ padding: '1rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>encoder.blocks.11</td>
-                <td style={{ padding: '1rem' }}>~280ms</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.02)' }}>
-                <td style={{ padding: '1rem', fontWeight: '600', color: '#FFF' }}>Skin Lesion Melanoma</td>
-                <td style={{ padding: '1rem', color: 'var(--accent-amber)' }}>CNN (ResNet-18)</td>
-                <td style={{ padding: '1rem' }}>224 x 224 x 3</td>
-                <td style={{ padding: '1rem' }}><span className="badge badge-healthy">Grad-CAM</span></td>
-                <td style={{ padding: '1rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>layer4.1.conv2</td>
-                <td style={{ padding: '1rem' }}>~85ms</td>
-              </tr>
-              <tr>
-                <td style={{ padding: '1rem', fontWeight: '600', color: '#FFF' }}>Retinal Diabetic Grading</td>
-                <td style={{ padding: '1rem', color: 'var(--accent-red)' }}>Vision Transformer (ViT-B/16)</td>
-                <td style={{ padding: '1rem' }}>384 x 384 x 3</td>
-                <td style={{ padding: '1rem' }}><span className="badge badge-healthy">Attention-Map</span></td>
-                <td style={{ padding: '1rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>transformer.encoder_layer_11</td>
-                <td style={{ padding: '1rem' }}>~195ms</td>
-              </tr>
+              {XRAY_TYPES.map(({ id, label, findings }) => (
+                <tr key={id} style={{ borderBottom: '1px solid rgba(255,255,255,0.02)' }}>
+                  <td style={{ padding: '1rem', fontWeight: '600', color: '#FFF' }}>{label}</td>
+                  <td style={{ padding: '1rem' }}>{findings}</td>
+                  <td style={{ padding: '1rem', color: 'var(--accent-amber)' }}>Untrained</td>
+                  <td style={{ padding: '1rem', color: 'var(--text-muted)' }}>Not measured</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -205,9 +170,9 @@ function Analytics({ history }) {
       <div className="glass-panel" style={{ padding: '1.25rem', background: 'rgba(13,242,255,0.02)', display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
         <Info size={20} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }}/>
         <div>
-          <h4 style={{ color: '#FFF', fontWeight: '600', fontSize: '0.9rem', marginBottom: '0.25rem' }}>Auto-Calibration Enabled</h4>
+          <h4 style={{ color: '#FFF', fontWeight: '600', fontSize: '0.9rem', marginBottom: '0.25rem' }}>About the current model</h4>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', lineHeight: '1.4' }}>
-            System coordinates with local inference processes using PyTorch autograd backend. Hook registers dynamic callbacks during the backward pass of target activations to generate localized visual attention regions. 
+            Every X-ray type currently uses the same small CNN with random weights. Accuracy will be listed here once trained models have been tested.
           </p>
         </div>
       </div>

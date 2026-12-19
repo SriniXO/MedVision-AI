@@ -7,9 +7,11 @@ import {
   Eye, 
   Sliders, 
   FileText, 
-  ArrowLeft,
+  AlertCircle,
   X
 } from 'lucide-react';
+
+import { XRAY_TYPES, getXrayLabel } from '../xrayTypes';
 
 function HistoryView({ history, backendUrl, onRecordDeleted }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -17,6 +19,7 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [modalOpacity, setModalOpacity] = useState(0.65);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
 
   // Filter records
   const filteredHistory = history.filter(record => {
@@ -31,22 +34,13 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
     return matchesSearch && matchesModality;
   });
 
-  const getModalityLabel = (mod) => {
-    switch (mod) {
-      case 'chest_xray': return 'Chest X-ray';
-      case 'brain_mri': return 'Brain MRI';
-      case 'skin_lesion': return 'Skin Lesion';
-      case 'retinal_image': return 'Retinal Scan';
-      default: return mod;
-    }
-  };
-
   const deleteRecord = async (id) => {
     if (!window.confirm("Are you sure you want to permanently delete this diagnostic record?")) {
       return;
     }
 
     setIsDeleting(true);
+    setDeleteError(false);
     try {
       const response = await fetch(`${backendUrl}/api/history/${id}`, {
         method: 'DELETE',
@@ -58,9 +52,8 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
         throw new Error("Failed to delete record");
       }
     } catch (err) {
-      console.warn("Delete request failed on backend. Removing from frontend cache.");
-      onRecordDeleted(id);
-      setSelectedRecord(null);
+      console.error("Delete failed:", err);
+      setDeleteError(true);
     } finally {
       setIsDeleting(false);
     }
@@ -72,7 +65,7 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
       {/* Header */}
       <div>
         <h2 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#FFF', marginBottom: '0.25rem' }}>Patient History Ledger</h2>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Search and review archived medical scans and predictions</p>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Search and review archived X-rays and predictions</p>
       </div>
 
       {/* Filter and Search controls */}
@@ -120,11 +113,10 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
               flexGrow: 1
             }}
           >
-            <option value="all">All Modalities</option>
-            <option value="chest_xray">Chest X-ray</option>
-            <option value="brain_mri">Brain MRI</option>
-            <option value="skin_lesion">Skin Lesion</option>
-            <option value="retinal_image">Retinal Scan</option>
+            <option value="all">All X-ray Types</option>
+            {XRAY_TYPES.map(({ id, label }) => (
+              <option key={id} value={id}>{label}</option>
+            ))}
           </select>
         </div>
 
@@ -134,7 +126,7 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
         {filteredHistory.length === 0 ? (
           <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
-            No records matched your search query.
+            {history.length === 0 ? 'No saved records to show.' : 'No records matched your search query.'}
           </div>
         ) : (
           filteredHistory.map(record => {
@@ -143,7 +135,7 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
               <div 
                 key={record.id} 
                 className="glass-panel" 
-                onClick={() => { setSelectedRecord(record); setModalOpacity(0.65); }}
+                onClick={() => { setSelectedRecord(record); setDeleteError(false); setModalOpacity(0.65); }}
                 style={{ 
                   padding: '1.25rem', 
                   cursor: 'pointer', 
@@ -157,7 +149,7 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
                 {/* Thumb Header */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: '700', textTransform: 'uppercase' }}>
-                    {getModalityLabel(record.modality)}
+                    {getXrayLabel(record.modality)}
                   </span>
                   <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '3px' }}>
                     <Calendar size={12}/> {new Date(record.created_at).toLocaleDateString()}
@@ -170,7 +162,7 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
                     {record.prediction_class}
                   </h3>
                   <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    Accuracy: {(record.confidence * 100).toFixed(1)}% &bull; {record.filename}
+                    Confidence: {(record.confidence * 100).toFixed(1)}% &bull; {record.filename}
                   </p>
                 </div>
 
@@ -234,15 +226,15 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
                   
                   {/* Original image */}
                   <img 
-                    src={selectedRecord.original_image || selectedRecord.original_image_base64 || 'https://via.placeholder.com/400'} 
+                    src={selectedRecord.original_image} 
                     alt="Original scan" 
                     style={{ width: '100%', maxHeight: '350px', objectFit: 'contain', display: 'block' }}
                   />
 
                   {/* Heatmap image */}
-                  {selectedRecord.heatmap_image_base64 && (
+                  {selectedRecord.heatmap_image && (
                     <img 
-                      src={selectedRecord.heatmap_image_base64} 
+                      src={selectedRecord.heatmap_image} 
                       alt="Attention map" 
                       style={{ 
                         position: 'absolute', 
@@ -259,7 +251,7 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
                 </div>
 
                 {/* Opacity blend */}
-                {selectedRecord.heatmap_image_base64 && (
+                {selectedRecord.heatmap_image && (
                   <div style={{ background: 'rgba(255,255,255,0.02)', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--glass-border)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', marginBottom: '0.5rem' }}>
                       <span style={{ color: 'var(--primary)', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '4px' }}><Sliders size={12}/> Blend Opacity:</span>
@@ -316,6 +308,13 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
                     {selectedRecord.clinician_notes || "No clinical observations entered at time of commit."}
                   </div>
                 </div>
+
+                {deleteError && (
+                  <div className="notice notice-error" role="alert" style={{ marginBottom: 0 }}>
+                    <AlertCircle size={18} />
+                    <span>Delete failed. This record is still stored.</span>
+                  </div>
+                )}
 
                 {/* Actions */}
                 <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>

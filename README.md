@@ -105,11 +105,30 @@ Medivision-AI/
 
 ---
 
+### 3. Running Tests
+
+```bash
+cd backend
+python -m pytest tests
+```
+
+Tests use a temporary database. GitHub Actions runs them and the frontend build on every push and pull request.
+
+### 4. Docker
+
+```bash
+docker compose up --build
+```
+
+The app is served at **http://localhost**. The SQLite database is kept in the `medvision_data` volume.
+
+---
+
 ## Diagnostic Workflow & Features
 
 1. **Dashboard**: View counts of saved records and choose an X-ray type.
 2. **X-ray Console**:
-   - Select the X-ray type and upload a PNG/JPG image.
+   - Select the X-ray type and upload a PNG/JPG image (up to 10 MB).
    - Run the analysis. If it fails, the app shows an error and no result.
    - **Grad-CAM Blending**: Adjust the slider to blend the heatmap over the original image.
    - **Notes**: Write notes and click `Commit to Diagnostics Ledger` to save the record. If saving fails, the app says so.

@@ -1,4 +1,4 @@
-FROM python:3.10-slim
+FROM python:3.12-slim
 
 WORKDIR /workspace
 
@@ -17,8 +17,10 @@ COPY app/ ./app/
 # Expose FastAPI default port
 EXPOSE 8000
 
-# Set database path to container volume directory
-ENV DATABASE_URL=sqlite:////workspace/medvision.db
+RUN mkdir -p /data
+
+# Keep the database outside the code folder so a volume can't hide the code
+ENV DATABASE_URL=sqlite:////data/medvision.db
 
 # Run uvicorn server
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

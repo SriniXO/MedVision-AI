@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, Float, DateTime, Text
 from sqlalchemy.orm import Session
-from datetime import datetime
+from datetime import datetime, timezone
 from .database import Base
 from . import schemas
 
@@ -17,7 +17,7 @@ class DiagnosisRecord(Base):
     clinician_notes = Column(Text, nullable=True)
     original_image = Column(Text, nullable=True)  # Holds base64 representation
     heatmap_image = Column(Text, nullable=True)   # Holds base64 representation
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
 # CRUD methods
 def get_diagnoses(db: Session, skip: int = 0, limit: int = 100):

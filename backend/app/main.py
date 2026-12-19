@@ -10,6 +10,8 @@ from . import crud, schemas, models
 # Create database tables automatically
 Base.metadata.create_all(bind=engine)
 
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
 app = FastAPI(
     title="MedVision AI - REST Inference API",
     version="1.0.0",
@@ -40,10 +42,15 @@ async def predict_scan(
             detail=f"Unsupported X-ray type '{modality}'. Choose one of: {', '.join(models.XRAY_CLASSES)}"
         )
 
+    # Read at most one byte past the limit, enough to tell that the file is too large
+    image_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"The file is larger than {MAX_UPLOAD_BYTES // (1024 * 1024)} MB."
+        )
+
     try:
-        # Read uploaded image bytes
-        image_bytes = await file.read()
-        
         # Execute inference & generate Grad-CAM visualizations
         prediction_result = models.run_pytorch_inference(
             image_bytes=image_bytes,
@@ -55,6 +62,8 @@ async def predict_scan(
         
         return prediction_result
         
+    except models.InvalidImageError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

@@ -72,11 +72,17 @@ function Diagnose({ backendUrl, xrayType, setXrayType, onRecordAdded, onBackendC
         const data = await response.json();
         setResult(data);
       } else {
-        throw new Error("Diagnosis request failed");
+        // 4xx responses explain what is wrong with the upload
+        const body = response.status < 500 ? await response.json().catch(() => null) : null;
+        if (typeof body?.detail === 'string') {
+          setDiagnosisError(`${body.detail} There is no result.`);
+          return;
+        }
+        throw new Error(`Analysis request failed (${response.status})`);
       }
     } catch (err) {
       console.error("Analysis failed:", err);
-      setDiagnosisError("Analysis failed, so there is no result. Check that the backend is running and the file is a valid image, then try again.");
+      setDiagnosisError("Analysis failed, so there is no result. Check that the backend is running, then try again.");
     } finally {
       setDiagnosing(false);
       onBackendCheck(); // keep the offline notice in step with what just happened
@@ -170,13 +176,13 @@ function Diagnose({ backendUrl, xrayType, setXrayType, onRecordAdded, onBackendC
               </div>
               <div>
                 <h3 style={{ fontSize: '1.15rem', color: '#FFF', marginBottom: '0.25rem' }}>Upload X-ray image</h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Click to browse (PNG or JPG)</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Click to browse (PNG or JPG, up to 10 MB)</p>
               </div>
               <input 
                 type="file" 
                 ref={fileInputRef} 
                 onChange={handleFileChange} 
-                accept="image/*"
+                accept="image/png,image/jpeg"
                 style={{ display: 'none' }} 
               />
             </div>

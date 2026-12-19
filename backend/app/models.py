@@ -3,7 +3,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
 import cv2
-from PIL import Image
+from PIL import Image, ImageOps
 import io
 import base64
 
@@ -20,6 +20,36 @@ XRAY_CLASSES = {
 
 # Reported with every result so saved records show what produced them
 MODEL_NAME = "Untrained demo CNN"
+
+# Limits memory use: a small file can decompress into a huge image
+MAX_IMAGE_PIXELS = 50_000_000
+
+class InvalidImageError(ValueError):
+    """The upload can't be used; the message is safe to show to the user."""
+
+def load_image(image_bytes: bytes) -> Image.Image:
+    """Decode a PNG or JPG upload to 8-bit RGB."""
+    try:
+        image = Image.open(io.BytesIO(image_bytes), formats=("PNG", "JPEG"))
+        too_large = image.width * image.height > MAX_IMAGE_PIXELS
+        if not too_large:
+            image.load()
+    except Image.DecompressionBombError:
+        too_large = True
+    except Exception as e:
+        raise InvalidImageError("The file is not a valid PNG or JPG image.") from e
+    if too_large:
+        raise InvalidImageError(f"The image is larger than {MAX_IMAGE_PIXELS / 1e6:g} megapixels.")
+
+    if image.mode.startswith("I"):
+        # 16-bit greyscale: convert("RGB") would clip nearly everything to white, so rescale
+        pixels = np.asarray(image, dtype=np.float32)
+        low, high = pixels.min(), pixels.max()
+        scaled = (pixels - low) / max(high - low, 1) * 255
+        image = Image.fromarray(scaled.round().astype(np.uint8))
+
+    # Apply the EXIF rotation, because the browser shows the original that way
+    return ImageOps.exif_transpose(image).convert("RGB")
 
 # Small CNN used to exercise the pipeline until trained models exist
 class MedicalCNN(nn.Module):
@@ -124,7 +154,7 @@ def run_pytorch_inference(image_bytes: bytes, modality: str):
     gcam.register_hooks()
     
     # Convert image bytes to PIL and preprocess
-    pil_image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    pil_image = load_image(image_bytes)
     original_size = pil_image.size # (width, height)
     
     # Preprocess tensor

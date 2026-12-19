@@ -8,9 +8,9 @@ import {
   ArrowRight
 } from 'lucide-react';
 
-import { XRAY_TYPES } from '../xrayTypes';
+import { SCAN_TYPES, isNormalResult } from '../scanTypes';
 
-function Diagnose({ backendUrl, xrayType, setXrayType, onRecordAdded, onBackendCheck }) {
+function Diagnose({ backendUrl, scanType, setScanType, onRecordAdded, onBackendCheck }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [diagnosing, setDiagnosing] = useState(false);
@@ -22,7 +22,7 @@ function Diagnose({ backendUrl, xrayType, setXrayType, onRecordAdded, onBackendC
   const fileInputRef = useRef(null);
 
   const handleModalityChange = (type) => {
-    setXrayType(type);
+    setScanType(type);
     resetState();
   };
 
@@ -60,7 +60,7 @@ function Diagnose({ backendUrl, xrayType, setXrayType, onRecordAdded, onBackendC
 
     const formData = new FormData();
     formData.append('file', selectedFile);
-    formData.append('modality', xrayType);
+    formData.append('modality', scanType);
 
     try {
       const response = await fetch(`${backendUrl}/api/predict`, {
@@ -128,14 +128,14 @@ function Diagnose({ backendUrl, xrayType, setXrayType, onRecordAdded, onBackendC
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       {/* Selection Tabs */}
       <div>
-        <h2 style={{ fontSize: '1.75rem', fontWeight: '800', marginBottom: '0.25rem', color: '#FFF' }}>X-ray Console</h2>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>Select the type of X-ray, then upload an image</p>
+        <h2 style={{ fontSize: '1.75rem', fontWeight: '800', marginBottom: '0.25rem', color: '#FFF' }}>Scan Console</h2>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>Select the type of scan, then upload an image</p>
         
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
-          {XRAY_TYPES.map(({ id, label, icon: Icon }) => (
+          {SCAN_TYPES.map(({ id, label, icon: Icon }) => (
             <button 
               key={id}
-              className={`modality-card ${xrayType === id ? 'active' : ''}`}
+              className={`modality-card ${scanType === id ? 'active' : ''}`}
               onClick={() => handleModalityChange(id)}
               disabled={diagnosing}
               style={{ width: '100%', color: 'var(--text-primary)' }}
@@ -175,7 +175,7 @@ function Diagnose({ backendUrl, xrayType, setXrayType, onRecordAdded, onBackendC
                 <Upload size={28} />
               </div>
               <div>
-                <h3 style={{ fontSize: '1.15rem', color: '#FFF', marginBottom: '0.25rem' }}>Upload X-ray image</h3>
+                <h3 style={{ fontSize: '1.15rem', color: '#FFF', marginBottom: '0.25rem' }}>Upload scan image</h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Click to browse (PNG or JPG, up to 10 MB)</p>
               </div>
               <input 
@@ -290,7 +290,7 @@ function Diagnose({ backendUrl, xrayType, setXrayType, onRecordAdded, onBackendC
             <div className="glass-panel" style={{ 
               padding: '1.5rem', 
               borderLeft: `4px solid ${
-                result.prediction_class.toLowerCase().includes('normal') || result.prediction_class.toLowerCase().includes('benign') 
+                isNormalResult(result.prediction_class) 
                   ? 'var(--accent-green)' 
                   : 'var(--accent-red)'
               }` 
@@ -298,7 +298,7 @@ function Diagnose({ backendUrl, xrayType, setXrayType, onRecordAdded, onBackendC
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Demo Output (Untrained)</span>
                 <span className={`badge ${
-                  result.prediction_class.toLowerCase().includes('normal') || result.prediction_class.toLowerCase().includes('benign') 
+                  isNormalResult(result.prediction_class) 
                     ? 'badge-healthy' 
                     : 'badge-danger'
                 }`}>

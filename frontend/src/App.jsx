@@ -22,7 +22,7 @@ function App() {
   const [history, setHistory] = useState([]);
   const [backendUrl, setBackendUrl] = useState('http://localhost:8000');
   const [backendStatus, setBackendStatus] = useState('checking');
-  const [xrayType, setXrayType] = useState('chest_xray');
+  const [scanType, setScanType] = useState('chest_xray');
 
   // Fetch history from API
   const fetchHistory = async () => {
@@ -49,7 +49,7 @@ function App() {
   }, [backendUrl, backendStatus]);
 
   const navigate = (tab, type) => {
-    if (type) setXrayType(type);
+    if (type) setScanType(type);
     setActiveTab(tab);
   };
 
@@ -77,7 +77,7 @@ function App() {
               MEDVISION AI
             </h1>
             <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase' }}>
-              X-ray Analysis Demo
+              Medical Image Analysis Demo
             </span>
           </div>
         </div>
@@ -163,8 +163,8 @@ function App() {
         {activeTab === 'diagnose' && (
           <Diagnose 
             backendUrl={backendUrl} 
-            xrayType={xrayType}
-            setXrayType={setXrayType}
+            scanType={scanType}
+            setScanType={setScanType}
             onRecordAdded={handleRecordAdded}
             onBackendCheck={fetchHistory}
           />

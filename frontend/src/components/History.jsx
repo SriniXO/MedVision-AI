@@ -11,7 +11,7 @@ import {
   X
 } from 'lucide-react';
 
-import { XRAY_TYPES, getXrayLabel } from '../xrayTypes';
+import { SCAN_TYPES, getScanLabel, isNormalResult } from '../scanTypes';
 
 function HistoryView({ history, backendUrl, onRecordDeleted }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -65,7 +65,7 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
       {/* Header */}
       <div>
         <h2 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#FFF', marginBottom: '0.25rem' }}>Patient History Ledger</h2>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Search and review archived X-rays and predictions</p>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Search and review archived scans and predictions</p>
       </div>
 
       {/* Filter and Search controls */}
@@ -113,8 +113,8 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
               flexGrow: 1
             }}
           >
-            <option value="all">All X-ray Types</option>
-            {XRAY_TYPES.map(({ id, label }) => (
+            <option value="all">All Scan Types</option>
+            {SCAN_TYPES.map(({ id, label }) => (
               <option key={id} value={id}>{label}</option>
             ))}
           </select>
@@ -130,7 +130,7 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
           </div>
         ) : (
           filteredHistory.map(record => {
-            const isHealthy = record.prediction_class.toLowerCase().includes('normal') || record.prediction_class.toLowerCase().includes('benign');
+            const isHealthy = isNormalResult(record.prediction_class);
             return (
               <div 
                 key={record.id} 
@@ -149,7 +149,7 @@ function HistoryView({ history, backendUrl, onRecordDeleted }) {
                 {/* Thumb Header */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: '700', textTransform: 'uppercase' }}>
-                    {getXrayLabel(record.modality)}
+                    {getScanLabel(record.modality)}
                   </span>
                   <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '3px' }}>
                     <Calendar size={12}/> {new Date(record.created_at).toLocaleDateString()}

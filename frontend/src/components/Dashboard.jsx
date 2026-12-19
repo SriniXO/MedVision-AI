@@ -8,7 +8,7 @@ import {
   CheckCircle 
 } from 'lucide-react';
 
-import { XRAY_TYPES, getXrayLabel } from '../xrayTypes';
+import { SCAN_TYPES, getScanLabel, isNormalResult } from '../scanTypes';
 
 function Dashboard({ history, onNavigate }) {
   // Compute analytics from history
@@ -17,10 +17,8 @@ function Dashboard({ history, onNavigate }) {
     ? (history.reduce((acc, curr) => acc + curr.confidence, 0) / totalScans * 100).toFixed(1)
     : 0;
 
-  // Let's assume healthy classes are marked by 'Normal' or 'Benign' in class string
   const healthyCount = history.filter(item => 
-    item.prediction_class.toLowerCase().includes('normal') || 
-    item.prediction_class.toLowerCase().includes('benign')
+    isNormalResult(item.prediction_class)
   ).length;
 
   const pathologicalCount = totalScans - healthyCount;
@@ -42,10 +40,10 @@ function Dashboard({ history, onNavigate }) {
       }}>
         <div style={{ flex: 1, minWidth: '300px' }}>
           <h2 style={{ fontSize: '2.25rem', fontWeight: '800', marginBottom: '0.5rem', color: '#FFF' }}>
-            MedVision X-ray Analysis
+            MedVision Scan Analysis
           </h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '1.05rem', lineHeight: '1.5', maxWidth: '600px' }}>
-            Upload an X-ray and explore how a prediction and Grad-CAM heatmap would be shown. The model has not been trained yet, so results are placeholders.
+            Upload a scan and explore how a prediction and Grad-CAM heatmap would be shown. The model has not been trained yet, so results are placeholders.
           </p>
         </div>
         <button 
@@ -53,7 +51,7 @@ function Dashboard({ history, onNavigate }) {
           onClick={() => onNavigate('diagnose')}
           style={{ fontSize: '1rem', padding: '1rem 2rem' }}
         >
-          <Plus size={20} /> Analyze an X-ray
+          <Plus size={20} /> Analyze a Scan
         </button>
       </div>
 
@@ -85,7 +83,7 @@ function Dashboard({ history, onNavigate }) {
           </div>
           <div>
             <div className="stat-value">{healthyCount}</div>
-            <div className="stat-label">Normal Outputs</div>
+            <div className="stat-label">Normal / Benign Outputs</div>
           </div>
         </div>
 
@@ -103,11 +101,11 @@ function Dashboard({ history, onNavigate }) {
       {/* Modality Fast Launch Grid */}
       <div>
         <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1rem', color: '#FFF', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Sparkles size={18} color="var(--primary)"/> X-ray Types
+          <Sparkles size={18} color="var(--primary)"/> Scan Types
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.5rem' }}>
           
-          {XRAY_TYPES.map(({ id, label, findings, icon: Icon }) => (
+          {SCAN_TYPES.map(({ id, label, findings, icon: Icon }) => (
             <div key={id} className="glass-panel modality-card" onClick={() => onNavigate('diagnose', id)}>
               <div className="modality-icon" style={{ color: 'var(--primary)', background: 'rgba(13, 242, 255, 0.1)' }}>
                 <Icon size={28} />
@@ -140,11 +138,11 @@ function Dashboard({ history, onNavigate }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {recentScans.length === 0 ? (
               <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                No saved records to show. Select an X-ray type to upload an image.
+                No saved records to show. Select a scan type to upload an image.
               </div>
             ) : (
               recentScans.map((scan) => {
-                const isHealthy = scan.prediction_class.toLowerCase().includes('normal') || scan.prediction_class.toLowerCase().includes('benign');
+                const isHealthy = isNormalResult(scan.prediction_class);
                 return (
                   <div key={scan.id} style={{
                     display: 'flex',
@@ -156,7 +154,7 @@ function Dashboard({ history, onNavigate }) {
                     borderLeft: `3px solid ${isHealthy ? 'var(--accent-green)' : 'var(--accent-red)'}`
                   }}>
                     <div>
-                      <div style={{ fontWeight: '600', color: '#FFF' }}>{getXrayLabel(scan.modality)}</div>
+                      <div style={{ fontWeight: '600', color: '#FFF' }}>{getScanLabel(scan.modality)}</div>
                       <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{scan.filename} &bull; {new Date(scan.created_at).toLocaleDateString()}</div>
                     </div>
                     <div style={{ textAlign: 'right' }}>

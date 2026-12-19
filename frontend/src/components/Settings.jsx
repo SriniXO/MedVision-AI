@@ -66,7 +66,7 @@ function SettingsView({ backendUrl, setBackendUrl }) {
             <Cpu size={18} color="var(--accent-purple)"/> Model
           </h3>
 
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>All X-ray types use one untrained demo CNN. Model options will appear here once trained models exist.</p>
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>All scan types use one untrained demo CNN. Model options will appear here once trained models exist.</p>
         </div>
 
         {/* Action Button */}

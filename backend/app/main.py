@@ -15,7 +15,7 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 app = FastAPI(
     title="MedVision AI - REST Inference API",
     version="1.0.0",
-    description="X-ray analysis demo with Grad-CAM. The model is untrained: not for medical use."
+    description="Medical image analysis demo with Grad-CAM. The model is untrained: not for medical use."
 )
 
 # CORS setup
@@ -36,10 +36,10 @@ async def predict_scan(
     file: UploadFile = File(...),
     modality: str = Form(...)
 ):
-    if modality not in models.XRAY_CLASSES:
+    if modality not in models.SCAN_CLASSES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Unsupported X-ray type '{modality}'. Choose one of: {', '.join(models.XRAY_CLASSES)}"
+            detail=f"Unsupported scan type '{modality}'. Choose one of: {', '.join(models.SCAN_CLASSES)}"
         )
 
     # Read at most one byte past the limit, enough to tell that the file is too large

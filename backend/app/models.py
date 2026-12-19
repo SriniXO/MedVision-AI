@@ -7,15 +7,18 @@ from PIL import Image, ImageOps
 import io
 import base64
 
-# X-ray types and the findings each one would be classified into.
-# Keep in step with frontend/src/xrayTypes.js
-XRAY_CLASSES = {
+# Scan types and the findings each one would be classified into.
+# Keep in step with frontend/src/scanTypes.js
+SCAN_CLASSES = {
     'chest_xray': ['Pneumonia', 'Tuberculosis', 'Normal'],
     'bone_xray': ['Fracture', 'Normal'],
     'knee_xray': ['Osteoarthritis', 'Normal'],
     'spine_xray': ['Vertebral Fracture', 'Scoliosis', 'Normal'],
     'dental_xray': ['Dental Caries', 'Periapical Lesion', 'Impacted Tooth', 'Normal'],
     'abdominal_xray': ['Bowel Obstruction', 'Kidney Stones', 'Normal'],
+    'brain_mri': ['Glioma', 'Meningioma', 'Pituitary Tumor', 'No Tumor'],
+    'skin_lesion': ['Melanoma', 'Basal Cell Carcinoma', 'Nevus'],
+    'retinal_image': ['Severe Diabetic Retinopathy', 'Mild Diabetic Retinopathy', 'Normal Retina'],
 }
 
 # Reported with every result so saved records show what produced them
@@ -136,7 +139,7 @@ class GradCAMHook:
 
 # Helper to process image input and generate prediction/overlay
 def run_pytorch_inference(image_bytes: bytes, modality: str):
-    classes = XRAY_CLASSES[modality]
+    classes = SCAN_CLASSES[modality]
     num_classes = len(classes)
     
     # Instantiate the model with correct class sizing

@@ -6,7 +6,7 @@ import {
   Info 
 } from 'lucide-react';
 
-import { XRAY_TYPES, getXrayLabel } from '../xrayTypes';
+import { SCAN_TYPES, getScanLabel, isNormalResult } from '../scanTypes';
 
 function Analytics({ history }) {
   // Aggregate data
@@ -15,11 +15,10 @@ function Analytics({ history }) {
   const modalityCounts = history.reduce((acc, curr) => {
     acc[curr.modality] = (acc[curr.modality] || 0) + 1;
     return acc;
-  }, Object.fromEntries(XRAY_TYPES.map(({ id }) => [id, 0])));
+  }, Object.fromEntries(SCAN_TYPES.map(({ id }) => [id, 0])));
 
   const healthyCount = history.filter(item => 
-    item.prediction_class.toLowerCase().includes('normal') || 
-    item.prediction_class.toLowerCase().includes('benign')
+    isNormalResult(item.prediction_class)
   ).length;
 
   const pathologicalCount = total - healthyCount;
@@ -42,7 +41,7 @@ function Analytics({ history }) {
         {/* Modality Volume Distribution (Vertical Bar Chart) */}
         <div className="glass-panel" style={{ padding: '1.75rem' }}>
           <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '1.5rem', color: '#FFF', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <BarChart3 size={18} color="var(--primary)"/> Saved Records by X-ray Type
+            <BarChart3 size={18} color="var(--primary)"/> Saved Records by Scan Type
           </h3>
           
           <div style={{ height: '220px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', paddingBottom: '20px', borderBottom: '1px solid var(--glass-border)' }}>
@@ -62,7 +61,7 @@ function Analytics({ history }) {
                     boxShadow: '0 0 10px rgba(13, 242, 255, 0.2)'
                   }} />
                   <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textAlign: 'center', whiteSpace: 'nowrap', textOverflow: 'ellipsis', width: '100%', overflow: 'hidden' }}>
-                    {getXrayLabel(modKey)}
+                    {getScanLabel(modKey)}
                   </span>
                 </div>
               );
@@ -73,7 +72,7 @@ function Analytics({ history }) {
         {/* Pathology Split (SVG Donut Chart) */}
         <div className="glass-panel" style={{ padding: '1.75rem' }}>
           <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '1.5rem', color: '#FFF', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Activity size={18} color="var(--accent-purple)"/> Abnormal vs. Normal Outputs
+            <Activity size={18} color="var(--accent-purple)"/> Abnormal vs. Normal / Benign Outputs
           </h3>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '2rem', height: '200px' }}>
@@ -117,7 +116,7 @@ function Analytics({ history }) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem' }}>
                     <div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--accent-green)' }} />
                     <div>
-                      <span style={{ color: '#FFF', fontWeight: '600' }}>Normal ({((healthyCount/total)*100).toFixed(0)}%)</span>
+                      <span style={{ color: '#FFF', fontWeight: '600' }}>Normal / Benign ({((healthyCount/total)*100).toFixed(0)}%)</span>
                       <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{healthyCount} Scans</p>
                     </div>
                   </div>
@@ -139,21 +138,21 @@ function Analytics({ history }) {
       {/* Model Diagnostic Capabilities Table */}
       <div className="glass-panel" style={{ padding: '1.75rem' }}>
         <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '1rem', color: '#FFF', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ShieldCheck size={18} color="var(--primary)"/> Model Status by X-ray Type
+          <ShieldCheck size={18} color="var(--primary)"/> Model Status by Scan Type
         </h3>
         
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--glass-border)', color: 'var(--text-muted)' }}>
-                <th style={{ padding: '1rem' }}>X-ray Type</th>
+                <th style={{ padding: '1rem' }}>Scan Type</th>
                 <th style={{ padding: '1rem' }}>Planned Findings</th>
                 <th style={{ padding: '1rem' }}>Status</th>
                 <th style={{ padding: '1rem' }}>Measured Accuracy</th>
               </tr>
             </thead>
             <tbody>
-              {XRAY_TYPES.map(({ id, label, findings }) => (
+              {SCAN_TYPES.map(({ id, label, findings }) => (
                 <tr key={id} style={{ borderBottom: '1px solid rgba(255,255,255,0.02)' }}>
                   <td style={{ padding: '1rem', fontWeight: '600', color: '#FFF' }}>{label}</td>
                   <td style={{ padding: '1rem' }}>{findings}</td>
@@ -172,7 +171,7 @@ function Analytics({ history }) {
         <div>
           <h4 style={{ color: '#FFF', fontWeight: '600', fontSize: '0.9rem', marginBottom: '0.25rem' }}>About the current model</h4>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', lineHeight: '1.4' }}>
-            Every X-ray type currently uses the same small CNN with random weights. Accuracy will be listed here once trained models have been tested.
+            Every scan type currently uses the same small CNN with random weights. Accuracy will be listed here once trained models have been tested.
           </p>
         </div>
       </div>

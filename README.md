@@ -1,17 +1,20 @@
-# MedVision AI - X-ray Analysis Demo
+# MedVision AI - Medical Image Analysis Demo
 
-MedVision AI is a full-stack app for analysing X-rays and showing Grad-CAM (Gradient-weighted Class Activation Mapping) heatmaps.
+MedVision AI is a full-stack app for analysing X-rays, brain MRIs, skin images and retinal scans, and showing Grad-CAM (Gradient-weighted Class Activation Mapping) heatmaps.
 
 > **Untrained demo, not for medical use.** No trained model is included. Every prediction and heatmap comes from a network with random weights and has no medical meaning.
 
-| X-ray type | Planned findings |
+| Scan type | Planned findings |
 |---|---|
-| Chest | Pneumonia, Tuberculosis, Normal |
-| Limb bone | Fracture, Normal |
-| Knee | Osteoarthritis, Normal |
-| Spine | Vertebral Fracture, Scoliosis, Normal |
-| Dental | Dental Caries, Periapical Lesion, Impacted Tooth, Normal |
-| Abdominal | Bowel Obstruction, Kidney Stones, Normal |
+| Chest X-ray | Pneumonia, Tuberculosis, Normal |
+| Limb bone X-ray | Fracture, Normal |
+| Knee X-ray | Osteoarthritis, Normal |
+| Spine X-ray | Vertebral Fracture, Scoliosis, Normal |
+| Dental X-ray | Dental Caries, Periapical Lesion, Impacted Tooth, Normal |
+| Abdominal X-ray | Bowel Obstruction, Kidney Stones, Normal |
+| Brain MRI | Glioma, Meningioma, Pituitary Tumor, No Tumor |
+| Skin lesion | Melanoma, Basal Cell Carcinoma, Nevus (benign mole) |
+| Retinal scan | Severe or Mild Diabetic Retinopathy, Normal Retina |
 
 ---
 
@@ -49,7 +52,7 @@ Medivision-AI/
     └── src/
         ├── main.jsx
         ├── index.css         # Glassmorphic stylesheet
-        ├── xrayTypes.js     # Supported X-ray types
+        ├── scanTypes.js     # Supported scan types
         ├── App.jsx           # Sidebar routing & navigation state
         └── components/
             ├── Dashboard.jsx # Metric widgets & shortcuts
@@ -126,11 +129,11 @@ The app is served at **http://localhost**. The SQLite database is kept in the `m
 
 ## Diagnostic Workflow & Features
 
-1. **Dashboard**: View counts of saved records and choose an X-ray type.
-2. **X-ray Console**:
-   - Select the X-ray type and upload a PNG/JPG image (up to 10 MB).
+1. **Dashboard**: View counts of saved records and choose a scan type.
+2. **Scan Console**:
+   - Select the scan type and upload a PNG/JPG image (up to 10 MB).
    - Run the analysis. If it fails, the app shows an error and no result.
    - **Grad-CAM Blending**: Adjust the slider to blend the heatmap over the original image.
    - **Notes**: Write notes and click `Commit to Diagnostics Ledger` to save the record. If saving fails, the app says so.
-3. **Ledger History**: Search historical archives by patient notes, classification, or file name, filter by X-ray type, delete records, and open the Rad-Viewer console to re-examine historical scans with the blend slider.
-4. **Analytics**: View saved record counts and the training status of each X-ray type.
+3. **Ledger History**: Search historical archives by patient notes, classification, or file name, filter by scan type, delete records, and open the Rad-Viewer console to re-examine historical scans with the blend slider.
+4. **Analytics**: View saved record counts and the training status of each scan type.

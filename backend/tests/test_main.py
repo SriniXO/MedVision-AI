@@ -7,7 +7,7 @@ from PIL import Image
 
 from app import main, models
 from app.database import engine
-from app.models import MODEL_NAME, XRAY_CLASSES
+from app.models import MODEL_NAME, SCAN_CLASSES
 
 
 def image_bytes(fmt="JPEG", size=(100, 100)):
@@ -48,16 +48,16 @@ def test_read_root(client):
     assert response.json()["message"] == "MedVision AI Inference API Online"
 
 
-@pytest.mark.parametrize("modality", XRAY_CLASSES)
-def test_predict_each_xray_type(client, modality):
+@pytest.mark.parametrize("modality", SCAN_CLASSES)
+def test_predict_each_scan_type(client, modality):
     response = predict(client, image_bytes(), modality)
     assert response.status_code == 200
     data = response.json()
     assert data["modality"] == modality
-    assert data["prediction_class"] in XRAY_CLASSES[modality]
+    assert data["prediction_class"] in SCAN_CLASSES[modality]
     assert data["model_type"] == MODEL_NAME
     assert "not been trained" in data["model_explanation"]
-    assert {p["class_name"] for p in data["class_probabilities"]} == set(XRAY_CLASSES[modality])
+    assert {p["class_name"] for p in data["class_probabilities"]} == set(SCAN_CLASSES[modality])
     assert sum(p["score"] for p in data["class_probabilities"]) == pytest.approx(1, abs=1e-4)
     assert data["original_image_base64"].startswith("data:image/jpeg;base64,")
     assert data["heatmap_image_base64"].startswith("data:image/jpeg;base64,")
@@ -67,8 +67,8 @@ def test_predict_accepts_png(client):
     assert predict(client, image_bytes("PNG")).status_code == 200
 
 
-def test_predict_rejects_non_xray_type(client):
-    assert predict(client, image_bytes(), "brain_mri").status_code == 400
+def test_predict_rejects_unknown_scan_type(client):
+    assert predict(client, image_bytes(), "foot_ct").status_code == 400
 
 
 @pytest.mark.parametrize("content", [
@@ -131,7 +131,7 @@ def test_created_at_is_sent_as_utc(client):
 
 
 @pytest.mark.parametrize("changes", [
-    {"modality": "brain_mri"},
+    {"modality": "foot_ct"},
     {"confidence": 1.5},
     {"confidence": -0.1},
     {"prediction_class": None},

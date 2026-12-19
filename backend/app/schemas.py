@@ -2,7 +2,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_valid
 from datetime import datetime, timezone
 from typing import Optional, List
 
-from .models import XRAY_CLASSES
+from .models import SCAN_CLASSES
 
 class ProbabilityItem(BaseModel):
     class_name: str
@@ -20,9 +20,9 @@ class DiagnosisCreate(BaseModel):
 
     @field_validator("modality")
     @classmethod
-    def check_xray_type(cls, value):
-        if value not in XRAY_CLASSES:
-            raise ValueError("Unsupported X-ray type")
+    def check_scan_type(cls, value):
+        if value not in SCAN_CLASSES:
+            raise ValueError("Unsupported scan type")
         return value
 
 class DiagnosisResponse(BaseModel):
